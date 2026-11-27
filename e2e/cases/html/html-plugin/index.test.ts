@@ -59,3 +59,28 @@ test('should allow to use tools.htmlPlugin to return a new config object', async
   expect(content).toContain('crossorigin="anonymous"');
   expect(content).toContain('<div>extra div</div>');
 });
+
+test('should preserve default template when tools.htmlPlugin returns a cloned config', async ({
+  build,
+}) => {
+  const rsbuild = await build({
+    config: {
+      tools: {
+        htmlPlugin(config) {
+          return {
+            ...config,
+            scriptLoading: 'blocking',
+          };
+        },
+      },
+    },
+  });
+
+  const htmlPath = join(rsbuild.distPath, 'index.html');
+  const content = await fs.promises.readFile(htmlPath, 'utf-8');
+
+  expect(content).toContain('<div id="root"></div>');
+  const scriptTags = content.match(/<script\b[^>]*>/g) || [];
+  expect(scriptTags.length).toBeGreaterThan(0);
+  expect(scriptTags.every((tag) => !tag.includes('defer'))).toBeTruthy();
+});
